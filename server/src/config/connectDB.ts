@@ -46,7 +46,7 @@ const MONGO_OPTS: mongoose.ConnectOptions = {
 // ------------------------------------------------------------------
 const connectDB = async (): Promise<typeof mongoose> => {
   const MONGO_URI = process.env.MONGO_URI;
-  console.log(MONGO_URI)
+  // console.log(MONGO_URI)
 
   if (!MONGO_URI) {
     throw new Error('[DB] MONGO_URI environment variable is not defined.');
