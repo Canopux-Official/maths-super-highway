@@ -77,3 +77,19 @@ export const getLandingCurriculum = async (): Promise<LandingFlatNode[]> => {
   const response = await apiClient.get("/landing-page/curriculum");
   return response.data?.data || [];
 };
+
+
+export interface LandingStats {
+  totalStudents: number;
+  totalReviews: number;
+  averageRating: number; // out of 5
+  successRate: number;   // percentage, 0–100
+  topRatedCourses: LandingFlatNode[];    // up to 5
+  topEnrolledCourses: LandingFlatNode[]; // up to 5
+}
+
+/** Landing page numbers. GET /landing-page/stats (public) */
+export const getLandingStats = async (): Promise<LandingStats> => {
+  const response = await apiClient.get("/landing-page/stats");
+  return response.data.data;
+};

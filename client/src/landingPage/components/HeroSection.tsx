@@ -1,16 +1,12 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Box, Container, Typography, Button, Stack } from "@mui/material";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { animate, motion, useInView, useReducedMotion } from "framer-motion";
 import bg from "../../../public/bgImage.jpg";
 import LiveUpdates from "./LiveUpdates";
+import { getLandingStats, type LandingStats } from "../api";
 
-const stats = [
-    { value: 5000, suffix: "+", decimals: 0, label: "Students enrolled" },
-    { value: 98, suffix: "%", decimals: 0, label: "Success rate" },
-    { value: 15, suffix: "+", decimals: 0, label: "Expert educators" },
-    { value: 4.9, suffix: "/5", decimals: 1, label: "Average rating" },
-];
+
 
 const fadeUp = {
     hidden: { opacity: 0, y: 24 },
@@ -44,6 +40,32 @@ const CountUp: React.FC<{ value: number; decimals: number; suffix: string }> = (
 };
 
 const Hero: React.FC = () => {
+
+    const [data, setData] = useState<LandingStats | null>(null);
+
+    useEffect(() => {
+        getLandingStats()
+            .then(setData)
+            .catch((err) => console.error("Error fetching stats:", err));
+    }, []);
+
+    const topCourse = data?.topEnrolledCourses[0];
+    const hasReviews = !!data && data.totalReviews > 0;
+
+    // `text` is shown as it is; `value` counts up
+    const stats: { label: string; value?: number; suffix?: string; decimals?: number; text?: string }[] = data
+        ? [
+            { label: "Total students enrolled", value: data.totalStudents },
+            { label: "Top enrolled course", text: topCourse?.title ?? "—" },
+            hasReviews
+                ? { label: "Success rate", value: data.successRate, suffix: "%" }
+                : { label: "Success rate", text: "—" },
+            hasReviews
+                ? { label: "Average rating", value: data.averageRating, suffix: "/5", decimals: 1 }
+                : { label: "Average rating", text: "—" },
+        ]
+        : [];
+
     const handleScroll = (href: string) => {
         const el = document.querySelector(href);
         if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -81,7 +103,7 @@ const Hero: React.FC = () => {
                 <Box
                     sx={{
                         display: "grid",
-                        gridTemplateColumns: { xs: "minmax(0, 1fr)", lg:"minmax(0, 1.08fr) minmax(0, 0.92fr)" },
+                        gridTemplateColumns: { xs: "minmax(0, 1fr)", lg: "minmax(0, 1.08fr) minmax(0, 0.92fr)" },
                         gap: { xs: 6, lg: 7 },
                         alignItems: "center",
                     }}
@@ -174,7 +196,7 @@ const Hero: React.FC = () => {
                                             px: 3.5, py: 1.5, borderRadius: "10px", fontSize: "0.95rem", fontWeight: 600,
                                             background: "transparent",
                                             transition: "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-                                                                                        "&:hover": { borderColor: "rgba(255,255,255,0.6)", background: "rgba(255,255,255,0.06)" },
+                                            "&:hover": { borderColor: "rgba(255,255,255,0.6)", background: "rgba(255,255,255,0.06)" },
                                         }}
                                     >
                                         See Our Results
@@ -197,34 +219,38 @@ const Hero: React.FC = () => {
                 </Box>
 
                 {/* ── Stats Row ── */}
-                <Box
-                    sx={{
-                        mt: { xs: 7, md: 9 },
-                        pt: { xs: 3, md: 4 },
-                        borderTop: "1px solid rgba(255,255,255,0.1)",
-                        display: "grid",
-                        gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(4, 1fr)" },
-                        rowGap: 3,
-                    }}
-                >
-                    {stats.map((stat, i) => (
-                        <Box
-                            key={stat.label}
-                            sx={{
-                                px: { xs: 0, md: 3 },
-                                pl: { md: i === 0 ? 0 : 3 },
-                                borderLeft: { md: i === 0 ? "none" : "1px solid rgba(255,255,255,0.1)" },
-                            }}
-                        >
-                            <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: { xs: "1.75rem", md: "2.1rem" }, fontFamily: "'Sora', sans-serif", lineHeight: 1, mb: 0.75, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
-                                <CountUp value={stat.value} decimals={stat.decimals} suffix={stat.suffix} />
-                            </Typography>
-                            <Typography sx={{ color: "#94A3B8", fontSize: "0.9rem" }}>
-                                {stat.label}
-                            </Typography>
-                        </Box>
-                    ))}
-                </Box>
+                {stats.length > 0 && (
+                    <Box
+                        sx={{
+                            mt: { xs: 7, md: 9 },
+                            pt: { xs: 3, md: 4 },
+                            borderTop: "1px solid rgba(255,255,255,0.1)",
+                            display: "grid",
+                            gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(4, 1fr)" },
+                            rowGap: 3,
+                        }}
+                    >
+                        {stats.map((stat, i) => (
+                            <Box
+                                key={stat.label}
+                                sx={{
+                                    px: { xs: 0, md: 3 },
+                                    pl: { md: i === 0 ? 0 : 3 },
+                                    borderLeft: { md: i === 0 ? "none" : "1px solid rgba(255,255,255,0.1)" },
+                                }}
+                            >
+                                <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: stat.text ? { xs: "1.1rem", md: "1.35rem" } : { xs: "1.75rem", md: "2.1rem" }, fontFamily: "'Sora', sans-serif", lineHeight: stat.text ? 1.25 : 1, mb: 0.75, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
+                                    {stat.text ?? (
+                                        <CountUp value={stat.value ?? 0} decimals={stat.decimals ?? 0} suffix={stat.suffix ?? ""} />
+                                    )}
+                                </Typography>
+                                <Typography sx={{ color: "#94A3B8", fontSize: "0.9rem" }}>
+                                    {stat.label}
+                                </Typography>
+                            </Box>
+                        ))}
+                    </Box>
+                )}
             </Container>
         </Box>
     );
